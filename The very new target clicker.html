@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Click the Target Game 🎯</title>
+<style>
+body {
+  background-color: #222;
+  color: white;
+  text-align: center;
+  margin: 0;
+  overflow: hidden;
+  height: 100vh;
+  font-family: Arial, sans-serif;
+}
+
+#game-area {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.target {
+  position: absolute;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+.target:hover { transform: scale(1.2); }
+
+/* 🌟 Golden */
+.golden {
+  background-color: gold;
+  box-shadow: 0 0 20px yellow;
+  width: 60px; height: 60px;
+}
+
+/* 🌈 Rainbow */
+.rainbow {
+  background: conic-gradient(red, orange, yellow, green, blue, indigo, violet);
+  box-shadow: 0 0 20px white;
+  width: 55px; height: 55px;
+}
+
+/* 🔴 Normal */
+.normal {
+  background-color: red;
+  width: 50px; height: 50px;
+}
+
+/* ❌ X Circle */
+.xcircle {
+  background-color: black;
+  color: white;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px;
+  width: 80px; height: 80px;
+}
+
+/* ✅ Green Circle */
+.greencircle {
+  background-color: green;
+  color: white;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+  width: 65px; height: 65px;
+  box-shadow: 0 0 15px lime;
+}
+
+/* 💣 Bomb */
+.bomb {
+  background-color: darkred;
+  color: yellow;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px;
+  width: 70px; height: 70px;
+  box-shadow: 0 0 20px red;
+}
+
+#score, #timer {
+  position: absolute; top: 10px; font-size: 20px; z-index: 9999;
+}
+#score { left: 10px; }
+#timer { right: 10px; }
+
+h2 { margin-top: 30px; }
+button {
+  background-color: #4CAF50; color: white; border: none;
+  padding: 10px 20px; font-size: 16px; border-radius: 8px;
+  cursor: pointer; margin-top: 15px;
+}
+button:hover { background-color: #45a049; }
+ol { text-align: left; display: inline-block; margin-top: 20px; font-size: 18px; }
+</style>
+</head>
+<body>
+<div id="game-area">
+  <div id="score">Score: 0</div>
+  <div id="timer">Time: 100</div>
+</div>
+
+<script>
+const gameArea = document.getElementById('game-area');
+const scoreDisplay = document.getElementById('score');
+const timerDisplay = document.getElementById('timer');
+let score = 0;
+let timeLeft = 100;
+let clickCount = 0;
+
+const TARGET_COUNT = 100;
+
+function randomPosition(size=70) {
+  const x = Math.random() * (window.innerWidth - size);
+  const y = Math.random() * (window.innerHeight - size);
+  return { x, y };
+}
+
+function createTarget() {
+  const target = document.createElement('div');
+  let type = "normal";
+
+  const isGolden = Math.random() < (1 / 150);
+  const isRainbow = !isGolden && Math.random() < (1 / 10);
+
+  if (isGolden) type = "golden";
+  else if (isRainbow) type = "rainbow";
+
+  target.classList.add('target', type);
+
+  const { x, y } = randomPosition();
+  target.style.left = `${x}px`;
+  target.style.top = `${y}px`;
+
+  target.onclick = () => {
+    clickCount++;
+
+    if (type === "golden") score += 150;
+    else if (type === "rainbow") score += 15;
+    else score++;
+
+    scoreDisplay.textContent = `Score: ${score}`;
+    target.remove();
+
+    if (type !== "golden") createTarget();
+
+    if (clickCount % 50 === 0) createXCircle();
+    if (clickCount % 30 === 0) createGreenCircle();
+    if (score > 0 && score % 100 === 0) createBomb();
+  };
+
+  gameArea.appendChild(target);
+}
+
+// ❌ X Circle
+function createXCircle() {
+  const xCircle = document.createElement('div');
+  xCircle.classList.add('target', 'xcircle');
+  xCircle.textContent = 'X';
+
+  const { x, y } = randomPosition(100);
+  xCircle.style.left = `${x}px`;
+  xCircle.style.top = `${y}px`;
+
+  xCircle.onclick = () => {
+    score = Math.floor(score / 2);
+    scoreDisplay.textContent = `Score: ${score}`;
+    xCircle.remove();
+  };
+
+  gameArea.appendChild(xCircle);
+  setTimeout(() => { if (document.body.contains(xCircle)) xCircle.remove(); }, 10000);
+}
+
+// ✅ Green Circle
+function createGreenCircle() {
+  const greenCircle = document.createElement('div');
+  greenCircle.classList.add('target', 'greencircle');
+  greenCircle.textContent = '2x';
+
+  const { x, y } = randomPosition(80);
+  greenCircle.style.left = `${x}px`;
+  greenCircle.style.top = `${y}px`;
+
+  greenCircle.onclick = () => {
+    score *= 2;
+    scoreDisplay.textContent = `Score: ${score}`;
+    greenCircle.remove();
+  };
+
+  gameArea.appendChild(greenCircle);
+  setTimeout(() => { if (document.body.contains(greenCircle)) greenCircle.remove(); }, 10000);
+}
+
+// 💣 Bomb
+function createBomb() {
+  const bomb = document.createElement('div');
+  bomb.classList.add('target', 'bomb');
+  bomb.textContent = '💣';
+
+  const { x, y } = randomPosition(90);
+  bomb.style.left = `${x}px`;
+  bomb.style.top = `${y}px`;
+
+  let defused = false;
+
+  bomb.onclick = () => {
+    defused = true;
+    bomb.remove();
+    alert("💣 Bomb defused! You’re safe.");
+  };
+
+  gameArea.appendChild(bomb);
+
+  const savedScore = score;
+  setTimeout(() => {
+    if (!defused && document.body.contains(bomb)) {
+      bomb.remove();
+      score = savedScore;
+      endGame();
+    }
+  }, 10000);
+}
+
+function spawnMultipleTargets() {
+  for (let i = 0; i < TARGET_COUNT; i++) createTarget();
+}
+
+function countdown() {
+  const interval = setInterval(() => {
+    timeLeft--;
+    timerDisplay.textContent = `Time: ${timeLeft}`;
+    if (timeLeft <= 0) {
+      clearInterval(interval);
+      document.querySelectorAll('.target').forEach(t => t.remove());
+      endGame();
+    }
+  }, 1000);
+}
+
+function endGame() {
+  const playerName = prompt("⏰ Time's up! Enter your name:");
+  if (!playerName) return location.reload();
+
+  const leaderboard = JSON.parse(localStorage.getItem('leaderboard')) || [];
+  leaderboard.push({ name: playerName, score });
+  leaderboard.sort((a, b) => b.score - a.score);
+  leaderboard.splice(5);
+
+  localStorage.setItem('leaderboard', JSON.stringify(leaderboard));
+  displayLeaderboard(leaderboard);
+}
+
+function displayLeaderboard(leaderboard) {
+  let boardHTML = '<h2>🏆 Leaderboard</h2><ol>';
+  leaderboard.forEach(p => boardHTML += `<li>${p.name} — ${p.score}</li>`);
+  boardHTML += `
+  </ol>
+  <button onclick="location.reload()">Play Again</button>
+  <button onclick="resetLeaderboard()">Reset Leaderboard</button>
+  `;
+  gameArea.innerHTML = boardHTML;
+}
+
+function resetLeaderboard() {
+  const password = prompt("Enter admin password to reset leaderboard:");
+  const correctPassword = "GenerosoC";
+
+  if (password === correctPassword) {
+    localStorage.removeItem('leaderboard');
+    alert("✅ Leaderboard has been reset!");
+    location.reload();
+  } else {
+    alert("❌ Incorrect password.");
+  }
+}
+
+// 🚀 Start game
+spawnMultipleTargets();
+countdown();
+</script>
+</body>
+</html>
